@@ -11,8 +11,6 @@ public class Conexao {
 
     public static Connection conectar() {
         try {
-            // Carregamento explícito do driver (excelente para documentar no relatório
-            // ABNT)
             Class.forName("com.mysql.cj.jdbc.Driver");
 
             return DriverManager.getConnection(URL, USER, PASSWORD);

@@ -7,25 +7,25 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 import br.com.example.conexao.Conexao;
-import br.com.example.model.Equipamento; // Importa a classe mãe
-import br.com.example.model.Computador; // Importa a classe filha
-import br.com.example.model.Projetor; // Importa a classe filha
+import br.com.example.model.Equipamento; 
+import br.com.example.model.Computador; 
+import br.com.example.model.Projetor; 
 
 public class EquipamentoDAO {
     public boolean cadastrar(Equipamento equipamento) {
         String sql = "INSERT INTO equipamento (patrimonio, descricao, laboratorio, situacao) VALUES (?, ?, ?, ?)";
-        Connection conexao = null;// Deixa a conexao vazia para o try
+        Connection conexao = null;
         try {
-            conexao = Conexao.conectar();// Tenta conectar
-            conexao.setAutoCommit(false); // Desativa o auto commit do sql
-            try (PreparedStatement comando = conexao.prepareStatement(sql)) { // Prepara pra inserir no banco
+            conexao = Conexao.conectar();
+            conexao.setAutoCommit(false); 
+            try (PreparedStatement comando = conexao.prepareStatement(sql)) { 
                 comando.setInt(1, equipamento.getPatrimonio());
                 comando.setString(2, equipamento.getDescricao());
                 comando.setString(3, equipamento.getLaboratorio());
                 comando.setString(4, equipamento.getSituacao());
                 comando.executeUpdate();
             }
-            if (equipamento instanceof Computador) {// Condicional para o tipo do equipamento
+            if (equipamento instanceof Computador) {
                 Computador comp = (Computador) equipamento;
                 String sqlComp = "INSERT INTO computador (equipamento_patrimonio, memoriaRam) VALUES (?, ?)";
                 try (PreparedStatement stmtComp = conexao.prepareStatement(sqlComp)) {
@@ -42,13 +42,13 @@ public class EquipamentoDAO {
                     stmtProj.executeUpdate();
                 }
             }
-            conexao.commit(); // Confirma as alterações nas duas tabelas
+            conexao.commit(); 
             return true;
 
-        } catch (SQLException e) {// Se não conectar printa o erro
-            if (conexao != null) { // Verifica se a conexao existe para desfazer
+        } catch (SQLException e) {
+            if (conexao != null) { 
                 try {
-                    conexao.rollback(); // Desfaz a inserção principal se a filha falhar
+                    conexao.rollback(); 
                 } catch (SQLException ex) {
                     System.err.println("Erro ao realizar rollback: " + ex.getMessage());
                 }
@@ -56,11 +56,11 @@ public class EquipamentoDAO {
             System.err.println("Erro ao cadastrar equipamento: " + e.getMessage());
             return false;
 
-        } finally {// Fecha a conexão com o banco em segurança.
+        } finally {
             if (conexao != null) {
                 try {
-                    conexao.setAutoCommit(true); // Restaura o padrao original
-                    conexao.close(); // Fecha a conexao definitivamente
+                    conexao.setAutoCommit(true); 
+                    conexao.close(); 
                 } catch (SQLException e) {
                     System.err.println("Erro ao fechar a conexão: " + e.getMessage());
                 }
@@ -69,47 +69,46 @@ public class EquipamentoDAO {
     }
 
     public ArrayList<Equipamento> listar() {
-        ArrayList<Equipamento> lista = new ArrayList<>(); // Cria a lista vazia
+        ArrayList<Equipamento> lista = new ArrayList<>(); 
         String sql = "SELECT e.patrimonio, e.descricao, e.laboratorio, e.situacao, " +
                 "c.memoriaRam, p.luminosidade " +
                 "FROM equipamento e " +
                 "LEFT JOIN computador c ON e.patrimonio = c.equipamento_patrimonio " +
                 "LEFT JOIN projetor p ON e.patrimonio = p.equipamento_patrimonio";
 
-        try (Connection conexao = Conexao.conectar(); // Tenta conectar
-                PreparedStatement comando = conexao.prepareStatement(sql); // Prepara o select
-                ResultSet resultado = comando.executeQuery()) { // Executa e guarda o resultado
-            while (resultado.next()) { // Percorre cada linha do resultado
+        try (Connection conexao = Conexao.conectar(); 
+                PreparedStatement comando = conexao.prepareStatement(sql); 
+                ResultSet resultado = comando.executeQuery()) { 
+            while (resultado.next()) { 
                 int patrimonio = resultado.getInt("patrimonio");
                 String descricao = resultado.getString("descricao");
                 String laboratorio = resultado.getString("laboratorio");
                 String situacao = resultado.getString("situacao");
 
-                if (resultado.getObject("memoriaRam") != null) { // Verifica se tem memoria
+                if (resultado.getObject("memoriaRam") != null) { 
                     int ram = resultado.getInt("memoriaRam");
                     Computador c = new Computador(patrimonio, descricao, laboratorio, situacao, ram);
-                    lista.add(c); // Adiciona computador na lista
-                } else if (resultado.getObject("luminosidade") != null) { // Verifica se tem luminosidade
+                    lista.add(c); 
+                } else if (resultado.getObject("luminosidade") != null) {
                     int lum = resultado.getInt("luminosidade");
                     Projetor p = new Projetor(patrimonio, descricao, laboratorio, situacao, lum);
-                    lista.add(p); // Adiciona projetor na lista
+                    lista.add(p); 
                 }
             }
-        } catch (SQLException e) { // Se falhar na busca printa o erro
+        } catch (SQLException e) {
             System.err.println("Erro ao listar equipamentos: " + e.getMessage());
         }
 
-        return lista; // Retorna a lista completa
+        return lista; 
     }
 
     public boolean excluir(int patrimonio) {
-        String sql = "DELETE FROM equipamento WHERE patrimonio = ?"; // Busca pelo patrimonio correto
-
-        try (Connection conexao = Conexao.conectar(); // Tenta conectar
-                PreparedStatement comando = conexao.prepareStatement(sql)) { // Prepara o delete
+        String sql = "DELETE FROM equipamento WHERE patrimonio = ?"; 
+        try (Connection conexao = Conexao.conectar(); 
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
             comando.setInt(1, patrimonio);
-            return comando.executeUpdate() > 0; // Retorna true se apagou algo
-        } catch (SQLException e) { // Se falhar na exclusao printa o erro
+            return comando.executeUpdate() > 0; 
+        } catch (SQLException e) { 
             System.out.println("Erro ao excluir o equipamento: " + e.getMessage());
             return false;
         }
@@ -120,31 +119,31 @@ public class EquipamentoDAO {
                 "FROM equipamento e " +
                 "LEFT JOIN computador c ON e.patrimonio = c.equipamento_patrimonio " +
                 "LEFT JOIN projetor p ON e.patrimonio = p.equipamento_patrimonio " +
-                "WHERE e.patrimonio = ?"; // Busca pelo patrimonio unindo as tres tabelas
+                "WHERE e.patrimonio = ?"; 
 
-        try (Connection conexao = Conexao.conectar(); // Tenta conectar
-                PreparedStatement comando = conexao.prepareStatement(sql)) { // Prepara o select
+        try (Connection conexao = Conexao.conectar();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
 
             comando.setInt(1, patrimonio);
-            try (ResultSet resultado = comando.executeQuery()) { // Executa e guarda o resultado
-                if (resultado.next()) { // Percorre a linha do resultado
+            try (ResultSet resultado = comando.executeQuery()) { 
+                if (resultado.next()) { 
                     String descricao = resultado.getString("descricao");
                     String laboratorio = resultado.getString("laboratorio");
                     String situacao = resultado.getString("situacao");
 
-                    if (resultado.getObject("memoriaRam") != null) { // Verifica se tem memoria
+                    if (resultado.getObject("memoriaRam") != null) { 
                         return new Computador(patrimonio, descricao, laboratorio, situacao,
-                                resultado.getInt("memoriaRam")); // Retorna computador
-                    } else if (resultado.getObject("luminosidade") != null) { // Verifica se tem luminosidade
+                                resultado.getInt("memoriaRam")); 
+                    } else if (resultado.getObject("luminosidade") != null) { 
                         return new Projetor(patrimonio, descricao, laboratorio, situacao,
-                                resultado.getInt("luminosidade")); // Retorna projetor
+                                resultado.getInt("luminosidade")); 
                     }
                 }
             }
-        } catch (SQLException e) { // Se falhar na busca printa o erro
+        } catch (SQLException e) { 
             System.err.println("Erro ao buscar equipamento: " + e.getMessage());
         }
-        return null; // Retorna nulo se nao encontrar
+        return null; 
     }
 
     public ArrayList<Equipamento> listarPorLaboratorio(String laboratorio) {
@@ -153,12 +152,12 @@ public class EquipamentoDAO {
                 "FROM equipamento e " +
                 "LEFT JOIN computador c ON e.patrimonio = c.equipamento_patrimonio " +
                 "LEFT JOIN projetor p ON e.patrimonio = p.equipamento_patrimonio " +
-                "WHERE e.laboratorio LIKE ?"; // Filtra pelo laboratório
+                "WHERE e.laboratorio LIKE ?"; 
 
         try (Connection conexao = Conexao.conectar();
                 PreparedStatement comando = conexao.prepareStatement(sql)) {
 
-            comando.setString(1, "%" + laboratorio + "%"); // Permite busca parcial
+            comando.setString(1, "%" + laboratorio + "%"); 
             try (ResultSet resultado = comando.executeQuery()) {
                 while (resultado.next()) {
                     int patrimonio = resultado.getInt("patrimonio");
@@ -181,13 +180,13 @@ public class EquipamentoDAO {
 
     public boolean atualizar(Equipamento equipamento) {
         String sqlEquip = "UPDATE equipamento SET descricao = ?, laboratorio = ?, situacao = ? WHERE patrimonio = ?";
-        Connection conexao = null; // Deixa a conexao vazia para o try
+        Connection conexao = null; 
 
         try {
-            conexao = Conexao.conectar(); // Tenta conectar
-            conexao.setAutoCommit(false); // Desativa o auto commit do sql
+            conexao = Conexao.conectar(); 
+            conexao.setAutoCommit(false); 
 
-            try (PreparedStatement comando = conexao.prepareStatement(sqlEquip)) { // Prepara pra atualizar no banco
+            try (PreparedStatement comando = conexao.prepareStatement(sqlEquip)) { 
                 comando.setString(1, equipamento.getDescricao());
                 comando.setString(2, equipamento.getLaboratorio());
                 comando.setString(3, equipamento.getSituacao());
@@ -195,7 +194,7 @@ public class EquipamentoDAO {
                 comando.executeUpdate();
             }
 
-            if (equipamento instanceof Computador) { // Condicional para o tipo do equipamento
+            if (equipamento instanceof Computador) { 
                 String sqlComp = "UPDATE computador SET memoriaRam = ? WHERE equipamento_patrimonio = ?";
                 try (PreparedStatement stmtComp = conexao.prepareStatement(sqlComp)) {
                     stmtComp.setInt(1, ((Computador) equipamento).getMemoriaRAM());
@@ -211,23 +210,23 @@ public class EquipamentoDAO {
                 }
             }
 
-            conexao.commit(); // Confirma as alterações nas duas tabelas
+            conexao.commit(); 
             return true;
 
-        } catch (SQLException e) { // Se não conectar printa o erro
-            if (conexao != null) { // Verifica se a conexao existe para desfazer
+        } catch (SQLException e) { 
+            if (conexao != null) { 
                 try {
-                    conexao.rollback(); // Desfaz a inserção principal se a filha falhar
+                    conexao.rollback(); 
                 } catch (SQLException ex) {
                     System.err.println("Erro ao realizar rollback: " + ex.getMessage());
                 }
             }
             return false;
-        } finally { // Fecha a conexão com o banco em segurança.
+        } finally { 
             if (conexao != null) {
                 try {
-                    conexao.setAutoCommit(true); // Restaura o padrao original
-                    conexao.close(); // Fecha a conexao definitivamente
+                    conexao.setAutoCommit(true); 
+                    conexao.close(); 
                 } catch (SQLException e) {
                     System.err.println("Erro ao fechar conexão: " + e.getMessage());
                 }
