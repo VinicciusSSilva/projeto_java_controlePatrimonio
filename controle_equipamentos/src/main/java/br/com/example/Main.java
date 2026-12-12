@@ -1,9 +1,11 @@
 package br.com.example;
 
-import br.com.example.view.MenuView;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+@SpringBootApplication
 public class Main {
     public static void main(String[] args) {
-        new MenuView().iniciar();
+        SpringApplication.run(Main.class, args);
     }
 }
